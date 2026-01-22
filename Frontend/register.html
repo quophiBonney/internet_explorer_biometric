@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <title>Fingerprint Capture</title>
+
+    <link rel="stylesheet" href="style.css" />
+
+    <script src="jquery-1.8.2.js"></script>
+    <script src="morfinauth.js"></script>
+    <script src="register_fingerprint.js"></script>
+  </head>
+
+  <body style="background-image: url(&quot;/static/match.jpg&quot;)">
+    <table width="10%" style="display: none">
+      <tr>
+        <td>
+          <input type="text" id="txtQuality" value="60" />
+        </td>
+        <td>
+          <input type="text" id="txtTimeout" value="10" />
+        </td>
+      </tr>
+      <tr>
+        <td>
+          <select id="ddlImageFormat">
+            <option value="0">Select</option>
+            <option value="1" selected="selected">BMP</option>
+          </select>
+        </td>
+        <td>
+          <select id="ddlTemplateFormat">
+            <option value="0">Select</option>
+            <option value="1" selected="selected">FMR_V2005</option>
+          </select>
+        </td>
+      </tr>
+    </table>
+
+    <div class="container">
+      <div class="image-container">
+        <img id="imgFinger" alt="Finger Image" />
+      </div>
+
+      <button id="btnCapture" onclick="return Capture();">Capture</button>
+      <h2 id="fingerprint_message"></h2>
+    </div>
+
+    <div id="thumbPanel" class="panel" style="display: none">
+      <h1 style="text-align: center">Thumb Registration Form</h1>
+      <p style="text-align: center">
+        Kindly select company and user to complete the fingerprint registration.
+      </p>
+
+      <table width="100%">
+        <tr style="display: none">
+          <td>Status</td>
+          <td><input type="text" id="txtStatus" disabled="disabled" /></td>
+        </tr>
+
+        <tr style="display: none">
+          <td>Quality</td>
+          <td><input type="text" id="txtImageInfo" disabled="disabled" /></td>
+        </tr>
+
+        <tr style="display: none">
+          <td>Template</td>
+          <td>
+            <textarea id="txtIsoTemplate" disabled="disabled"></textarea>
+          </td>
+        </tr>
+
+        <tr style="display: none">
+          <td>Image</td>
+          <td>
+            <textarea id="txtIsoImage" disabled="disabled"></textarea>
+          </td>
+        </tr>
+
+        <tr>
+          <td>Select Company</td>
+          <td>
+            <select id="ddlCompanies">
+              <option value="">Select company</option>
+            </select>
+          </td>
+        </tr>
+
+        <tr>
+          <td>Select User</td>
+          <td>
+            <select id="ddlUsers">
+              <option value="">Select user</option>
+            </select>
+          </td>
+        </tr>
+      </table>
+
+      <input type="hidden" id="txtCompcode" />
+      <input type="hidden" id="txtUsercode" />
+
+      <div style="text-align: center; margin-top: 20px">
+        <button id="btnRegister" onclick="registerUser()">Register User</button>
+      </div>
+    </div>
+
+    <script type="text/javascript">
+      window.onload = function () {
+        var ids = [
+          "txtStatus",
+          "txtImageInfo",
+          "txtIsoTemplate",
+          "txtIsoImage",
+          "txtCompcode",
+          "txtUsercode",
+        ];
+
+        for (var i = 0; i < ids.length; i++) {
+          var el = document.getElementById(ids[i]);
+          if (el) {
+            el.value = "";
+          }
+        }
+
+        var ddlC = document.getElementById("ddlCompanies");
+        var ddlU = document.getElementById("ddlUsers");
+
+        if (ddlC) ddlC.selectedIndex = 0;
+        if (ddlU) ddlU.selectedIndex = 0;
+      };
+
+      function Capture() {
+        try {
+          var res = true; // call your real capture logic here
+
+          if (res) {
+            document.getElementById("thumbPanel").style.display = "block";
+            document.getElementById("fingerprint_message").innerHTML =
+              "Fingerprint captured successfully!";
+          }
+        } catch (e) {
+          alert(e.message);
+        }
+        return false;
+      }
+    </script>
+  </body>
+</html>

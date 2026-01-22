@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Biometric Login Authentication</title>
+
+    <!-- IMPORTANT FOR IE -->
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <link rel="stylesheet" href="style.css" />
+    <link
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css"
+      rel="stylesheet"
+    />
+
+    <!-- IE-safe jQuery -->
+    <script src="jquery-1.8.2.js"></script>
+    <script src="morfinauth.js"></script>
+
+    <style>
+      /* (CSS unchanged – IE handles this fine) */
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      body {
+        font-family:
+          Segoe UI,
+          Tahoma,
+          Geneva,
+          Verdana,
+          sans-serif;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        padding: 20px;
+      }
+      .main-container {
+        max-width: 950px;
+        width: 100%;
+        display: flex;
+        min-height: 600px;
+        background: #fff;
+        border-radius: 20px;
+        box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+        overflow: hidden;
+      }
+      .left-panel {
+        flex: 1;
+        background: #4facfe;
+        color: #fff;
+        padding: 40px;
+        text-align: center;
+      }
+      .right-panel {
+        flex: 1;
+        padding: 40px;
+        overflow-y: auto;
+      }
+      .form-group {
+        margin-bottom: 20px;
+      }
+      .form-control {
+        width: 100%;
+        padding: 10px;
+        border: 2px solid #e1e5e9;
+        border-radius: 5px;
+      }
+      .btn-primary {
+        width: 100%;
+        padding: 13px;
+        background: #4facfe;
+        color: #fff;
+        border: none;
+        border-radius: 10px;
+        cursor: pointer;
+        font-weight: bold;
+      }
+      .btn-primary:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+      }
+      .status-message {
+        display: none;
+        margin-top: 10px;
+        padding: 10px;
+        border-radius: 8px;
+        text-align: center;
+      }
+      .success {
+        background: #d4edda;
+        color: #155724;
+      }
+      .error {
+        background: #f8d7da;
+        color: #721c24;
+      }
+    </style>
+  </head>
+
+  <body>
+    <div class="main-container">
+      <!-- LEFT -->
+      <div class="left-panel">
+        <h1>Biometric Verification</h1>
+        <p>Secure fingerprint authentication</p>
+
+        <div style="margin-top: 30px">
+          <img id="imgFinger" style="width: 200px" />
+          <h3 id="fingerprint_message"></h3>
+        </div>
+      </div>
+
+      <!-- RIGHT -->
+      <div class="right-panel">
+        <h2>Login Form</h2>
+        <p>Select company and enter username</p>
+
+        <div class="form-group">
+          <label>Company</label>
+          <select id="ddlCompanies" class="form-control">
+            <option value="">Loading...</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label>Username</label>
+          <input id="txtUser" class="form-control" />
+        </div>
+
+        <!-- Hidden system fields -->
+        <input type="hidden" id="txtUsercode" />
+        <textarea id="txtUserTemplate" style="display: none"></textarea>
+
+        <div id="statusMessage" class="status-message"></div>
+
+        <button id="btnCaptureAndMatch" class="btn-primary" disabled>
+          Verify User
+        </button>
+      </div>
+    </div>
+
+    <script>
+      /* ===============================
+     GLOBAL STATE (IE SAFE)
+  =============================== */
+      var companiesLoaded = false;
+      var isVerified = false;
+
+      /* ===============================
+     STATUS HANDLER
+  =============================== */
+      function showStatus(msg, type) {
+        var el = $("#statusMessage");
+        el.removeClass("success error");
+        el.addClass(type);
+        el.text(msg);
+        el.show();
+      }
+
+      /* ===============================
+     BUTTON STATE
+  =============================== */
+      function updateButtonState() {
+        var user = $("#txtUser").val();
+        if (companiesLoaded && user.length > 0) {
+          $("#btnCaptureAndMatch").prop("disabled", false);
+        } else {
+          $("#btnCaptureAndMatch").prop("disabled", true);
+        }
+      }
+
+      $("#txtUser").on("keyup", updateButtonState);
+      $("#ddlCompanies").on("change", updateButtonState);
+
+      /* ===============================
+     LOAD COMPANIES (IE AJAX)
+  =============================== */
+      function loadCompanies() {
+        $.ajax({
+          url: "http://localhost:3005/companies",
+          method: "GET",
+          success: function (res) {
+            $("#ddlCompanies").empty();
+
+            for (var i = 0; i < res.data.length; i++) {
+              $("#ddlCompanies").append(
+                "<option value='" +
+                  res.data[i].VC_COMP_CODE +
+                  "'>" +
+                  res.data[i].COMPANY_NAME +
+                  "</option>",
+              );
+            }
+
+            companiesLoaded = true;
+            showStatus("Companies loaded", "success");
+            updateButtonState();
+          },
+          error: function () {
+            showStatus("Failed to load companies", "error");
+          },
+        });
+      }
+
+      /* ===============================
+     VERIFY USER → LOAD TEMPLATE
+  =============================== */
+      $("#btnCaptureAndMatch").click(function () {
+        if (isVerified) {
+          CaptureAndMatch(); // Morfin SDK
+          return;
+        }
+
+        var company = $("#ddlCompanies").val();
+        var username = $("#txtUser").val().toLowerCase();
+
+        showStatus("Verifying user...", "success");
+
+        $.ajax({
+          url: "http://localhost:3005/company/" + company + "/verify/users",
+          method: "GET",
+          success: function (res) {
+            var foundUser = null;
+            for (var i = 0; i < res.data.length; i++) {
+              if (res.data[i].VC_USER_NAME.toLowerCase() === username) {
+                foundUser = res.data[i];
+                break;
+              }
+            }
+
+            if (!foundUser) {
+              showStatus("Invalid username", "error");
+              return;
+            }
+
+            $("#txtUsercode").val(foundUser.CH_USER_CODE);
+
+            $.ajax({
+              url:
+                "http://localhost:3005/user/" +
+                company +
+                "/" +
+                foundUser.CH_USER_CODE +
+                "/template",
+              method: "GET",
+              success: function (tRes) {
+                if (!tRes.template) {
+                  showStatus("Fingerprint template not found", "error");
+                  return;
+                }
+
+                $("#txtUserTemplate").val(tRes.template);
+                isVerified = true;
+                showStatus(
+                  "User verified. Click to scan fingerprint.",
+                  "success",
+                );
+                $("#btnCaptureAndMatch").text("Scan Fingerprint");
+              },
+              error: function () {
+                showStatus("Failed to load fingerprint template", "error");
+              },
+            });
+          },
+          error: function () {
+            showStatus("User verification failed", "error");
+          },
+        });
+      });
+
+      /* ===============================
+     INIT
+  =============================== */
+      window.onload = loadCompanies;
+    </script>
+
+    <script src="verify_fingerprint.js"></script>
+  </body>
+</html>

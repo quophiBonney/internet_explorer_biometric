@@ -1,0 +1,7 @@
+DNS:101.53.149.186/orcl
+dbPort:1521
+char-encoding:UTF-8
+db_location:r"C:\oracle\instantclient_23_7"
+db_username:makess
+db_password:makess1
+erp_url:http://192.168.100.11:9001/forms/frmservlet?form=mklogin.fmx&<environment_details>
